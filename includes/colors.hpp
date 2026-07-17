@@ -1,5 +1,5 @@
-#ifndef COLORS
-# define COLORS
+#ifndef COLORS_HPP
+# define COLORS_HPP
 
 // Text color codes
 # define RESET       "\033[0m"

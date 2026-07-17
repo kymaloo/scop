@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Vulkan : afficher un triangle</title>
+<style>
+  @page {
+    margin: 22mm 18mm 22mm 18mm;
+    @bottom-center { content: counter(page); }
+  }
+  body {
+    font-family: 'DejaVu Sans', Arial, sans-serif;
+    color: #222;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 {
+    font-family: 'DejaVu Sans', Arial, sans-serif;
+    color: #0b3d64;
+    page-break-after: avoid;
+  }
+  h1 {
+    font-size: 22pt;
+    border-bottom: 3px solid #b6121b;
+    padding-bottom: 6px;
+    margin-top: 0;
+  }
+  h2 {
+    font-size: 16pt;
+    border-bottom: 1px solid #cccccc;
+    padding-bottom: 3px;
+    margin-top: 28px;
+  }
+  h3 {
+    font-size: 13pt;
+    color: #b6121b;
+    margin-top: 20px;
+  }
+  h4 {
+    font-size: 11pt;
+    color: #333;
+    margin-top: 14px;
+  }
+  p { text-align: justify; margin: 8px 0; }
+  code {
+    font-family: 'DejaVu Sans Mono', monospace;
+    background: #f0f0f0;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 9pt;
+    color: #a6001a;
+  }
+  pre {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 10px 12px;
+    border-radius: 5px;
+    font-family: 'DejaVu Sans Mono', monospace;
+    font-size: 8.3pt;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    page-break-inside: avoid;
+    border-left: 4px solid #b6121b;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  .kw { color: #569cd6; }
+  .tp { color: #4ec9b0; }
+  .str { color: #ce9178; }
+  .cm { color: #6a9955; font-style: italic; }
+  .fn { color: #dcdcaa; }
+  .num { color: #b5cea8; }
+  .note {
+    background: #eef6fb;
+    border-left: 4px solid #2b7cb8;
+    padding: 8px 12px;
+    margin: 12px 0;
+    font-size: 9.5pt;
+  }
+  .warn {
+    background: #fdf3e7;
+    border-left: 4px solid #d18c1a;
+    padding: 8px 12px;
+    margin: 12px 0;
+    font-size: 9.5pt;
+  }
+  .step {
+    background: #f4f4f4;
+    border: 1px solid #ddd;
+    padding: 8px 12px;
+    margin: 14px 0;
+    font-weight: bold;
+    color: #0b3d64;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+    font-size: 9.3pt;
+  }
+  th, td {
+    border: 1px solid #ccc;
+    padding: 5px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #0b3d64; color: white; }
+  tr:nth-child(even) { background: #f7f7f7; }
+  .cover {
+    text-align: center;
+    padding-top: 26%;
+    page-break-after: always;
+  }
+  .cover h1 {
+    border: none;
+    font-size: 34pt;
+    color: #0b3d64;
+  }
+  .cover .sub {
+    font-size: 15pt;
+    color: #b6121b;
+    margin-top: 6px;
+  }
+  .cover .meta {
+    margin-top: 60px;
+    font-size: 10pt;
+    color: #666;
+  }
+  .toc { page-break-after: always; }
+  .toc ul { list-style: none; padding-left: 0; }
+  .toc li { margin: 6px 0; }
+  .toc a { text-decoration: none; color: #222; }
+  .toc .n1 { font-weight: bold; margin-top: 10px; }
+  .toc .n2 { margin-left: 20px; font-size: 9.5pt; color: #444; }
+  .center { text-align: center; }
+  .small { font-size: 8.5pt; color: #666; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .pipeline-diagram {
+    font-family: monospace;
+    background: #f4f4f4;
+    border: 1px solid #ccc;
+    padding: 10px;
+    font-size: 9pt;
+    white-space: pre;
+  }
+  .badge {
+    display: inline-block;
+    background: #b6121b;
+    color: white;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 8pt;
+    margin-right: 6px;
+  }
+  section { page-break-before: always; }
+  section:first-of-type { page-break-before: auto; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>VULKAN</h1>
+  <div class="sub">Afficher un triangle — Tutoriel complet en C++</div>
+  <div class="meta">
+    De l'instance Vulkan à l'affichage à l'écran<br>
+    GLFW &nbsp;•&nbsp; GLSL &nbsp;•&nbsp; C++17
+  </div>
+</div>
+
+<div class="toc">
+<h1>Sommaire</h1>
+<ul>
+  <li class="n1">1. Introduction et prérequis</li>
+  <li class="n2">1.1 Pourquoi Vulkan est plus verbeux qu'OpenGL</li>
+  <li class="n2">1.2 Ce dont vous avez besoin</li>
+  <li class="n1">2. Mise en place du projet</li>
+  <li class="n2">2.1 Installation du SDK Vulkan</li>
+  <li class="n2">2.2 GLFW et structure du projet</li>
+  <li class="n2">2.3 Squelette de l'application</li>
+  <li class="n1">3. Création de la fenêtre</li>
+  <li class="n1">4. L'instance Vulkan</li>
+  <li class="n2">4.1 VkApplicationInfo</li>
+  <li class="n2">4.2 VkInstanceCreateInfo et extensions</li>
+  <li class="n2">4.3 Les validation layers</li>
+  <li class="n1">5. La surface de rendu (Window Surface)</li>
+  <li class="n1">6. Sélection du Physical Device</li>
+  <li class="n2">6.1 Énumération des GPU</li>
+  <li class="n2">6.2 Familles de files (queue families)</li>
+  <li class="n1">7. Le Logical Device et les files</li>
+  <li class="n1">8. La Swap Chain</li>
+  <li class="n2">8.1 Capacités de la swap chain</li>
+  <li class="n2">8.2 Format, présentation et étendue</li>
+  <li class="n2">8.3 Création de la swap chain</li>
+  <li class="n1">9. Les Image Views</li>
+  <li class="n1">10. Le Render Pass</li>
+  <li class="n1">11. Les Shaders GLSL et SPIR-V</li>
+  <li class="n2">11.1 Vertex shader</li>
+  <li class="n2">11.2 Fragment shader</li>
+  <li class="n2">11.3 Compilation vers SPIR-V</li>
+  <li class="n1">12. Le Graphics Pipeline</li>
+  <li class="n1">13. Les Framebuffers</li>
+  <li class="n1">14. Command Pool et Command Buffers</li>
+  <li class="n1">15. Synchronisation : sémaphores et fences</li>
+  <li class="n1">16. La boucle de rendu</li>
+  <li class="n1">17. Gestion du redimensionnement</li>
+  <li class="n1">18. Nettoyage des ressources</li>
+  <li class="n1">19. Code complet assemblé</li>
+  <li class="n1">20. Dépannage (erreurs fréquentes)</li>
+</ul>
+</div>
+
+<!-- ======================================================= -->
+<section id="s1">
+<h1>1. Introduction et prérequis</h1>
+
+<p>Ce tutoriel vous guide pas à pas dans l'écriture d'un programme C++ qui utilise
+l'API graphique <b>Vulkan</b> pour afficher un simple triangle coloré à l'écran.
+Vulkan est une API bas niveau : contrairement à OpenGL, elle ne fait presque rien
+« à votre place ». Cela implique beaucoup de code d'initialisation, mais donne un
+contrôle total sur le GPU et de meilleures performances prévisibles.</p>
+
+<div class="note">
+<b>Ce que vous allez apprendre :</b> créer une instance Vulkan, choisir un GPU,
+créer un logical device, mettre en place une swap chain, écrire des shaders,
+construire un pipeline graphique complet, enregistrer des command buffers et
+synchroniser le rendu avec le compositeur de la fenêtre.
+</div>
+
+<h2>1.1 Pourquoi Vulkan est plus verbeux qu'OpenGL</h2>
+<p>OpenGL maintient un état global implicite et gère automatiquement la synchronisation
+CPU/GPU, la validation des paramètres et la compilation des shaders. Vulkan délègue
+toutes ces responsabilités au développeur : c'est ce qui permet des drivers plus légers
+et plus rapides, mais cela signifie qu'un simple triangle nécessite environ
+800 à 1000 lignes de code, réparties dans une quinzaine d'étapes d'initialisation.
+Ne vous découragez pas : chaque étape est logique et se répète à l'identique dans
+tous vos futurs projets Vulkan.</p>
+
+<h2>1.2 Ce dont vous avez besoin</h2>
+<table>
+<tr><th>Outil</th><th>Usage</th></tr>
+<tr><td>Vulkan SDK (LunarG)</td><td>En-têtes, bibliothèque de liaison, validation layers, <code>glslc</code></td></tr>
+<tr><td>GLFW</td><td>Création de fenêtre multiplateforme et gestion des entrées</td></tr>
+<tr><td>GLM</td><td>Bibliothèque mathématique (vecteurs/matrices) — utile même si non indispensable ici</td></tr>
+<tr><td>Compilateur C++17</td><td>GCC, Clang ou MSVC</td></tr>
+<tr><td>CMake (ou Makefile)</td><td>Construction du projet</td></tr>
+<tr><td>Un GPU compatible Vulkan 1.0+</td><td>Toute carte récente (Nvidia, AMD, Intel) avec pilote à jour</td></tr>
+</table>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s2">
+<h1>2. Mise en place du projet</h1>
+
+<h2>2.1 Installation du SDK Vulkan</h2>
+<p>Téléchargez le SDK sur <code>vulkan.lunarg.com</code>. Il fournit :</p>
+<ul>
+  <li>Les en-têtes <code>vulkan/vulkan.h</code></li>
+  <li>La bibliothèque de liaison (<code>vulkan-1.lib</code> sous Windows, <code>libvulkan.so</code> sous Linux)</li>
+  <li>Les <b>validation layers</b> (<code>VK_LAYER_KHRONOS_validation</code>), indispensables en développement</li>
+  <li>Le compilateur de shaders <code>glslc</code> (GLSL → SPIR-V)</li>
+</ul>
+
+<h2>2.2 GLFW et structure du projet</h2>
+<p>GLFW s'occupe de la création de la fenêtre native et masque le code spécifique à
+chaque OS. Sous Linux (Debian/Ubuntu) :</p>
+<pre>sudo apt install libglfw3-dev libvulkan-dev vulkan-validationlayers-dev glslc</pre>
+
+<p>Structure de dossiers recommandée :</p>
+<pre>projet-vulkan/
+├── CMakeLists.txt
+├── main.cpp
+└── shaders/
+    ├── shader.vert
+    └── shader.frag</pre>
+
+<p>Exemple de <code>CMakeLists.txt</code> minimal :</p>
+<pre><span class="kw">cmake_minimum_required</span>(VERSION 3.16)
+<span class="kw">project</span>(VulkanTriangle)
+
+<span class="kw">set</span>(CMAKE_CXX_STANDARD 17)
+<span class="kw">set</span>(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+<span class="kw">find_package</span>(Vulkan REQUIRED)
+<span class="kw">find_package</span>(glfw3 REQUIRED)
+
+<span class="kw">add_executable</span>(VulkanTriangle main.cpp)
+<span class="kw">target_link_libraries</span>(VulkanTriangle Vulkan::Vulkan glfw)</pre>
+
+<h2>2.3 Squelette de l'application</h2>
+<p>Toute la logique du tutoriel sera regroupée dans une seule classe <code>Application</code>,
+selon le schéma classique <b>initVulkan() → mainLoop() → cleanup()</b> :</p>
+
+<pre><span class="kw">class</span> <span class="tp">Application</span> {
+<span class="kw">public</span>:
+    <span class="kw">void</span> <span class="fn">run</span>() {
+        initWindow();
+        initVulkan();
+        mainLoop();
+        cleanup();
+    }
+
+<span class="kw">private</span>:
+    <span class="kw">void</span> <span class="fn">initWindow</span>();
+    <span class="kw">void</span> <span class="fn">initVulkan</span>();
+    <span class="kw">void</span> <span class="fn">mainLoop</span>();
+    <span class="kw">void</span> <span class="fn">cleanup</span>();
+
+    GLFWwindow* window;
+    <span class="cm">// ... tous les objets Vulkan seront ajoutés au fur et à mesure</span>
+};</pre>
+
+<div class="step">Étape 1 — Chaque section suivante ajoute une méthode appelée depuis <code>initVulkan()</code>, dans l'ordre indiqué.</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s3">
+<h1>3. Création de la fenêtre</h1>
+
+<p>GLFW est initialement conçu pour OpenGL : il faut donc explicitement lui dire de
+ne créer aucun contexte OpenGL et de rendre la fenêtre non redimensionnable
+dynamiquement pour le moment (nous gérerons le redimensionnement plus tard).</p>
+
+<pre><span class="kw">const</span> <span class="tp">uint32_t</span> WIDTH = <span class="num">800</span>;
+<span class="kw">const</span> <span class="tp">uint32_t</span> HEIGHT = <span class="num">600</span>;
+
+<span class="kw">void</span> <span class="fn">initWindow</span>() {
+    glfwInit();
+
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API); <span class="cm">// pas de contexte OpenGL</span>
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+
+    window = glfwCreateWindow(WIDTH, HEIGHT, <span class="str">"Vulkan Triangle"</span>, <span class="kw">nullptr</span>, <span class="kw">nullptr</span>);
+    glfwSetWindowUserPointer(window, <span class="kw">this</span>);
+    glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
+}</pre>
+
+<p>La boucle de rendu (section 16) interrogera GLFW à chaque itération avec
+<code>glfwPollEvents()</code> pour traiter les événements clavier/souris/fenêtre.</p>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s4">
+<h1>4. L'instance Vulkan</h1>
+
+<p>L'instance est le point d'entrée de l'API : elle relie votre application au
+driver Vulkan installé sur le système.</p>
+
+<h2>4.1 VkApplicationInfo</h2>
+<p>Cette structure optionnelle mais recommandée fournit des informations à l'implémentation
+Vulkan, qui peut s'en servir pour appliquer des optimisations spécifiques à certains moteurs connus.</p>
+
+<pre>VkApplicationInfo appInfo{};
+appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+appInfo.pApplicationName = <span class="str">"Vulkan Triangle"</span>;
+appInfo.applicationVersion = VK_MAKE_VERSION(<span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>);
+appInfo.pEngineName = <span class="str">"No Engine"</span>;
+appInfo.engineVersion = VK_MAKE_VERSION(<span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>);
+appInfo.apiVersion = VK_API_VERSION_1_0;</pre>
+
+<h2>4.2 VkInstanceCreateInfo et extensions</h2>
+<p>Vulkan est une API multiplateforme par nature : pour afficher quoi que ce soit
+à l'écran, il faut activer des <b>extensions</b> qui dépendent de l'OS (WSI —
+Window System Integration). GLFW fournit une fonction utilitaire qui liste
+automatiquement les extensions requises pour la plateforme courante.</p>
+
+<pre><span class="tp">std::vector&lt;const char*&gt;</span> <span class="fn">getRequiredExtensions</span>() {
+    <span class="tp">uint32_t</span> glfwExtensionCount = <span class="num">0</span>;
+    <span class="kw">const</span> <span class="kw">char</span>** glfwExtensions = glfwGetRequiredInstanceExtensions(&amp;glfwExtensionCount);
+
+    <span class="tp">std::vector&lt;const char*&gt;</span> extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
+
+    <span class="kw">if</span> (enableValidationLayers) {
+        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    }
+    <span class="kw">return</span> extensions;
+}
+
+<span class="kw">void</span> <span class="fn">createInstance</span>() {
+    VkApplicationInfo appInfo{ <span class="cm">/* voir ci-dessus */</span> };
+
+    <span class="kw">auto</span> extensions = getRequiredExtensions();
+
+    VkInstanceCreateInfo createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    createInfo.pApplicationInfo = &amp;appInfo;
+    createInfo.enabledExtensionCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(extensions.size());
+    createInfo.ppEnabledExtensionNames = extensions.data();
+
+    <span class="kw">if</span> (enableValidationLayers) {
+        createInfo.enabledLayerCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(validationLayers.size());
+        createInfo.ppEnabledLayerNames = validationLayers.data();
+    } <span class="kw">else</span> {
+        createInfo.enabledLayerCount = <span class="num">0</span>;
+    }
+
+    <span class="kw">if</span> (vkCreateInstance(&amp;createInfo, <span class="kw">nullptr</span>, &amp;instance) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation de l'instance Vulkan"</span>);
+    }
+}</pre>
+
+<h2>4.3 Les validation layers</h2>
+<p>Vulkan ne fait quasiment aucune vérification par défaut : un mauvais paramètre
+provoque un plantage silencieux ou un comportement indéfini au lieu d'un message
+d'erreur clair. Les <b>validation layers</b> s'insèrent entre votre application et
+le driver pour vérifier chaque appel et signaler les erreurs dans la console. Elles
+doivent être activées uniquement en debug, jamais en version finale (impact sur les performances).</p>
+
+<pre><span class="kw">const</span> <span class="tp">std::vector&lt;const char*&gt;</span> validationLayers = {
+    <span class="str">"VK_LAYER_KHRONOS_validation"</span>
+};
+
+<span class="cp">#ifdef NDEBUG</span>
+    <span class="kw">const</span> <span class="tp">bool</span> enableValidationLayers = <span class="kw">false</span>;
+<span class="cp">#else</span>
+    <span class="kw">const</span> <span class="tp">bool</span> enableValidationLayers = <span class="kw">true</span>;
+<span class="cp">#endif</span></pre>
+
+<div class="warn">
+<b>Bonne pratique :</b> vérifiez que les layers demandées sont bien supportées via
+<code>vkEnumerateInstanceLayerProperties</code> avant de les activer, et branchez un
+<code>VkDebugUtilsMessengerEXT</code> pour recevoir les messages de validation dans
+votre propre fonction de callback plutôt que dans la sortie standard uniquement.
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s5">
+<h1>5. La surface de rendu (Window Surface)</h1>
+
+<p>Vulkan étant agnostique de la plateforme, il ne sait pas nativement dessiner dans
+une fenêtre. La <code>VkSurfaceKHR</code> est l'abstraction qui représente la
+surface sur laquelle on va présenter les images rendues. GLFW simplifie énormément
+sa création (sinon il faudrait utiliser Win32, Xlib/Wayland ou Cocoa directement) :</p>
+
+<pre>VkSurfaceKHR surface;
+
+<span class="kw">void</span> <span class="fn">createSurface</span>() {
+    <span class="kw">if</span> (glfwCreateWindowSurface(instance, window, <span class="kw">nullptr</span>, &amp;surface) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation de la surface"</span>);
+    }
+}</pre>
+
+<div class="note">
+Cette étape doit être effectuée <b>juste après</b> la création de l'instance et
+<b>avant</b> la sélection du physical device, car le support de la présentation
+dépend à la fois du GPU et de la surface.
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s6">
+<h1>6. Sélection du Physical Device</h1>
+
+<p>Le <code>VkPhysicalDevice</code> représente une carte graphique physiquement
+présente sur la machine. Un système peut en avoir plusieurs (carte intégrée +
+carte dédiée) : il faut en choisir un adapté.</p>
+
+<h2>6.1 Énumération des GPU</h2>
+<pre>VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+
+<span class="kw">void</span> <span class="fn">pickPhysicalDevice</span>() {
+    <span class="tp">uint32_t</span> deviceCount = <span class="num">0</span>;
+    vkEnumeratePhysicalDevices(instance, &amp;deviceCount, <span class="kw">nullptr</span>);
+
+    <span class="kw">if</span> (deviceCount == <span class="num">0</span>) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"aucun GPU compatible Vulkan trouve"</span>);
+    }
+
+    <span class="tp">std::vector&lt;VkPhysicalDevice&gt;</span> devices(deviceCount);
+    vkEnumeratePhysicalDevices(instance, &amp;deviceCount, devices.data());
+
+    <span class="kw">for</span> (<span class="kw">const</span> <span class="kw">auto</span>&amp; device : devices) {
+        <span class="kw">if</span> (isDeviceSuitable(device)) {
+            physicalDevice = device;
+            <span class="kw">break</span>;
+        }
+    }
+
+    <span class="kw">if</span> (physicalDevice == VK_NULL_HANDLE) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"aucun GPU convenable trouve"</span>);
+    }
+}</pre>
+
+<p>La fonction <code>isDeviceSuitable</code> décide si un GPU convient. Pour notre
+triangle, il suffit qu'il possède une file graphique et supporte la présentation
+ainsi qu'une swap chain adéquate :</p>
+
+<pre><span class="tp">bool</span> <span class="fn">isDeviceSuitable</span>(VkPhysicalDevice device) {
+    QueueFamilyIndices indices = findQueueFamilies(device);
+
+    <span class="tp">bool</span> extensionsSupported = checkDeviceExtensionSupport(device);
+
+    <span class="tp">bool</span> swapChainAdequate = <span class="kw">false</span>;
+    <span class="kw">if</span> (extensionsSupported) {
+        SwapChainSupportDetails swapChainSupport = querySwapChainSupport(device);
+        swapChainAdequate = !swapChainSupport.formats.empty() &amp;&amp;
+                             !swapChainSupport.presentModes.empty();
+    }
+
+    <span class="kw">return</span> indices.isComplete() &amp;&amp; extensionsSupported &amp;&amp; swapChainAdequate;
+}</pre>
+
+<h2>6.2 Familles de files (queue families)</h2>
+<p>Le GPU expose ses fonctionnalités via des <b>files (queues)</b>, regroupées en
+familles selon les opérations qu'elles supportent (graphisme, calcul, transfert,
+présentation...). Il faut trouver l'index d'une famille supportant les opérations
+graphiques et l'index d'une famille supportant la présentation à notre surface
+(souvent la même famille, mais pas toujours) :</p>
+
+<pre><span class="kw">struct</span> <span class="tp">QueueFamilyIndices</span> {
+    <span class="tp">std::optional&lt;uint32_t&gt;</span> graphicsFamily;
+    <span class="tp">std::optional&lt;uint32_t&gt;</span> presentFamily;
+
+    <span class="tp">bool</span> <span class="fn">isComplete</span>() {
+        <span class="kw">return</span> graphicsFamily.has_value() &amp;&amp; presentFamily.has_value();
+    }
+};
+
+QueueFamilyIndices <span class="fn">findQueueFamilies</span>(VkPhysicalDevice device) {
+    QueueFamilyIndices indices;
+
+    <span class="tp">uint32_t</span> queueFamilyCount = <span class="num">0</span>;
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &amp;queueFamilyCount, <span class="kw">nullptr</span>);
+    <span class="tp">std::vector&lt;VkQueueFamilyProperties&gt;</span> queueFamilies(queueFamilyCount);
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &amp;queueFamilyCount, queueFamilies.data());
+
+    <span class="tp">int</span> i = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">const</span> <span class="kw">auto</span>&amp; queueFamily : queueFamilies) {
+        <span class="kw">if</span> (queueFamily.queueFlags &amp; VK_QUEUE_GRAPHICS_BIT) {
+            indices.graphicsFamily = i;
+        }
+
+        VkBool32 presentSupport = <span class="kw">false</span>;
+        vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &amp;presentSupport);
+        <span class="kw">if</span> (presentSupport) {
+            indices.presentFamily = i;
+        }
+
+        <span class="kw">if</span> (indices.isComplete()) <span class="kw">break</span>;
+        i++;
+    }
+    <span class="kw">return</span> indices;
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s7">
+<h1>7. Le Logical Device et les files</h1>
+
+<p>Le <code>VkDevice</code> (logical device) est l'interface via laquelle vous
+communiquez réellement avec le GPU sélectionné. C'est ici que l'on déclare
+les files que l'on souhaite utiliser et les extensions/fonctionnalités du device.</p>
+
+<pre>VkDevice device;
+VkQueue graphicsQueue;
+VkQueue presentQueue;
+
+<span class="kw">const</span> <span class="tp">std::vector&lt;const char*&gt;</span> deviceExtensions = {
+    VK_KHR_SWAPCHAIN_EXTENSION_NAME
+};
+
+<span class="kw">void</span> <span class="fn">createLogicalDevice</span>() {
+    QueueFamilyIndices indices = findQueueFamilies(physicalDevice);
+
+    <span class="tp">std::vector&lt;VkDeviceQueueCreateInfo&gt;</span> queueCreateInfos;
+    <span class="tp">std::set&lt;uint32_t&gt;</span> uniqueQueueFamilies = {
+        indices.graphicsFamily.value(), indices.presentFamily.value()
+    };
+
+    <span class="tp">float</span> queuePriority = <span class="num">1.0f</span>;
+    <span class="kw">for</span> (<span class="tp">uint32_t</span> queueFamily : uniqueQueueFamilies) {
+        VkDeviceQueueCreateInfo queueCreateInfo{};
+        queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        queueCreateInfo.queueFamilyIndex = queueFamily;
+        queueCreateInfo.queueCount = <span class="num">1</span>;
+        queueCreateInfo.pQueuePriorities = &amp;queuePriority;
+        queueCreateInfos.push_back(queueCreateInfo);
+    }
+
+    VkPhysicalDeviceFeatures deviceFeatures{}; <span class="cm">// aucune fonctionnalite speciale requise ici</span>
+
+    VkDeviceCreateInfo createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    createInfo.queueCreateInfoCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(queueCreateInfos.size());
+    createInfo.pQueueCreateInfos = queueCreateInfos.data();
+    createInfo.pEnabledFeatures = &amp;deviceFeatures;
+    createInfo.enabledExtensionCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(deviceExtensions.size());
+    createInfo.ppEnabledExtensionNames = deviceExtensions.data();
+
+    <span class="kw">if</span> (enableValidationLayers) {
+        createInfo.enabledLayerCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(validationLayers.size());
+        createInfo.ppEnabledLayerNames = validationLayers.data();
+    } <span class="kw">else</span> {
+        createInfo.enabledLayerCount = <span class="num">0</span>;
+    }
+
+    <span class="kw">if</span> (vkCreateDevice(physicalDevice, &amp;createInfo, <span class="kw">nullptr</span>, &amp;device) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation du logical device"</span>);
+    }
+
+    vkGetDeviceQueue(device, indices.graphicsFamily.value(), <span class="num">0</span>, &amp;graphicsQueue);
+    vkGetDeviceQueue(device, indices.presentFamily.value(), <span class="num">0</span>, &amp;presentQueue);
+}</pre>
+
+<div class="note">
+On utilise un <code>std::set</code> pour dédupliquer les indices de familles :
+sur beaucoup de GPU, la même file supporte à la fois le graphisme et la présentation,
+il ne faut alors créer qu'une seule <code>VkDeviceQueueCreateInfo</code>.
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s8">
+<h1>8. La Swap Chain</h1>
+
+<p>La swap chain est une file d'images gérée par le système de présentation
+(le compositeur de fenêtre) dans laquelle Vulkan va dessiner à tour de rôle,
+avant de les envoyer à l'écran. Elle n'existe pas dans l'API cœur de Vulkan
+mais dans l'extension <code>VK_KHR_swapchain</code> activée plus haut.</p>
+
+<h2>8.1 Capacités de la swap chain</h2>
+<pre><span class="kw">struct</span> <span class="tp">SwapChainSupportDetails</span> {
+    VkSurfaceCapabilitiesKHR capabilities;
+    <span class="tp">std::vector&lt;VkSurfaceFormatKHR&gt;</span> formats;
+    <span class="tp">std::vector&lt;VkPresentModeKHR&gt;</span> presentModes;
+};
+
+SwapChainSupportDetails <span class="fn">querySwapChainSupport</span>(VkPhysicalDevice device) {
+    SwapChainSupportDetails details;
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &amp;details.capabilities);
+
+    <span class="tp">uint32_t</span> formatCount;
+    vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &amp;formatCount, <span class="kw">nullptr</span>);
+    <span class="kw">if</span> (formatCount != <span class="num">0</span>) {
+        details.formats.resize(formatCount);
+        vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &amp;formatCount, details.formats.data());
+    }
+
+    <span class="tp">uint32_t</span> presentModeCount;
+    vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &amp;presentModeCount, <span class="kw">nullptr</span>);
+    <span class="kw">if</span> (presentModeCount != <span class="num">0</span>) {
+        details.presentModes.resize(presentModeCount);
+        vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &amp;presentModeCount, details.presentModes.data());
+    }
+
+    <span class="kw">return</span> details;
+}</pre>
+
+<h2>8.2 Format, présentation et étendue</h2>
+<p>Trois choix déterminent le comportement de la swap chain :</p>
+<table>
+<tr><th>Paramètre</th><th>Rôle</th><th>Choix recommandé</th></tr>
+<tr><td>Surface Format</td><td>Format de pixel et espace couleur</td><td><code>VK_FORMAT_B8G8R8A8_SRGB</code> + <code>VK_COLOR_SPACE_SRGB_NONLINEAR_KHR</code></td></tr>
+<tr><td>Present Mode</td><td>Stratégie de synchronisation verticale</td><td><code>VK_PRESENT_MODE_MAILBOX_KHR</code> si dispo, sinon <code>VK_PRESENT_MODE_FIFO_KHR</code> (garanti, équivalent VSync)</td></tr>
+<tr><td>Extent</td><td>Résolution des images (en pixels)</td><td>Taille du framebuffer réel de la fenêtre (attention au DPI)</td></tr>
+</table>
+
+<pre>VkSurfaceFormatKHR <span class="fn">chooseSwapSurfaceFormat</span>(<span class="kw">const</span> <span class="tp">std::vector&lt;VkSurfaceFormatKHR&gt;</span>&amp; formats) {
+    <span class="kw">for</span> (<span class="kw">const</span> <span class="kw">auto</span>&amp; f : formats) {
+        <span class="kw">if</span> (f.format == VK_FORMAT_B8G8R8A8_SRGB &amp;&amp;
+            f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+            <span class="kw">return</span> f;
+        }
+    }
+    <span class="kw">return</span> formats[<span class="num">0</span>];
+}
+
+VkPresentModeKHR <span class="fn">chooseSwapPresentMode</span>(<span class="kw">const</span> <span class="tp">std::vector&lt;VkPresentModeKHR&gt;</span>&amp; modes) {
+    <span class="kw">for</span> (<span class="kw">const</span> <span class="kw">auto</span>&amp; m : modes) {
+        <span class="kw">if</span> (m == VK_PRESENT_MODE_MAILBOX_KHR) <span class="kw">return</span> m;
+    }
+    <span class="kw">return</span> VK_PRESENT_MODE_FIFO_KHR; <span class="cm">// toujours disponible</span>
+}
+
+VkExtent2D <span class="fn">chooseSwapExtent</span>(<span class="kw">const</span> VkSurfaceCapabilitiesKHR&amp; caps) {
+    <span class="kw">if</span> (caps.currentExtent.width != UINT32_MAX) {
+        <span class="kw">return</span> caps.currentExtent;
+    }
+    <span class="tp">int</span> width, height;
+    glfwGetFramebufferSize(window, &amp;width, &amp;height);
+
+    VkExtent2D actualExtent = { <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(width), <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(height) };
+    actualExtent.width  = <span class="tp">std::clamp</span>(actualExtent.width,  caps.minImageExtent.width,  caps.maxImageExtent.width);
+    actualExtent.height = <span class="tp">std::clamp</span>(actualExtent.height, caps.minImageExtent.height, caps.maxImageExtent.height);
+    <span class="kw">return</span> actualExtent;
+}</pre>
+
+<h2>8.3 Création de la swap chain</h2>
+<pre>VkSwapchainKHR swapChain;
+<span class="tp">std::vector&lt;VkImage&gt;</span> swapChainImages;
+VkFormat swapChainImageFormat;
+VkExtent2D swapChainExtent;
+
+<span class="kw">void</span> <span class="fn">createSwapChain</span>() {
+    SwapChainSupportDetails swapChainSupport = querySwapChainSupport(physicalDevice);
+
+    VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
+    VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
+    VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities);
+
+    <span class="cm">// on demande une image de plus que le minimum pour eviter d'attendre le driver</span>
+    <span class="tp">uint32_t</span> imageCount = swapChainSupport.capabilities.minImageCount + <span class="num">1</span>;
+    <span class="kw">if</span> (swapChainSupport.capabilities.maxImageCount &gt; <span class="num">0</span> &amp;&amp;
+        imageCount &gt; swapChainSupport.capabilities.maxImageCount) {
+        imageCount = swapChainSupport.capabilities.maxImageCount;
+    }
+
+    VkSwapchainCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    createInfo.surface = surface;
+    createInfo.minImageCount = imageCount;
+    createInfo.imageFormat = surfaceFormat.format;
+    createInfo.imageColorSpace = surfaceFormat.colorSpace;
+    createInfo.imageExtent = extent;
+    createInfo.imageArrayLayers = <span class="num">1</span>;
+    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+
+    QueueFamilyIndices indices = findQueueFamilies(physicalDevice);
+    <span class="tp">uint32_t</span> queueFamilyIndices[] = { indices.graphicsFamily.value(), indices.presentFamily.value() };
+
+    <span class="kw">if</span> (indices.graphicsFamily != indices.presentFamily) {
+        createInfo.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
+        createInfo.queueFamilyIndexCount = <span class="num">2</span>;
+        createInfo.pQueueFamilyIndices = queueFamilyIndices;
+    } <span class="kw">else</span> {
+        createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    }
+
+    createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
+    createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    createInfo.presentMode = presentMode;
+    createInfo.clipped = VK_TRUE;
+    createInfo.oldSwapchain = VK_NULL_HANDLE;
+
+    <span class="kw">if</span> (vkCreateSwapchainKHR(device, &amp;createInfo, <span class="kw">nullptr</span>, &amp;swapChain) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation de la swap chain"</span>);
+    }
+
+    vkGetSwapchainImagesKHR(device, swapChain, &amp;imageCount, <span class="kw">nullptr</span>);
+    swapChainImages.resize(imageCount);
+    vkGetSwapchainImagesKHR(device, swapChain, &amp;imageCount, swapChainImages.data());
+
+    swapChainImageFormat = surfaceFormat.format;
+    swapChainExtent = extent;
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s9">
+<h1>9. Les Image Views</h1>
+
+<p>Une <code>VkImage</code> ne peut pas être utilisée directement par le pipeline :
+il faut créer une <code>VkImageView</code>, qui décrit comment accéder à l'image
+(quel sous-ensemble de mip levels/layers, comment interpréter les canaux, etc.).
+On crée une image view pour chaque image de la swap chain :</p>
+
+<pre><span class="tp">std::vector&lt;VkImageView&gt;</span> swapChainImageViews;
+
+<span class="kw">void</span> <span class="fn">createImageViews</span>() {
+    swapChainImageViews.resize(swapChainImages.size());
+
+    <span class="kw">for</span> (<span class="tp">size_t</span> i = <span class="num">0</span>; i &lt; swapChainImages.size(); i++) {
+        VkImageViewCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        createInfo.image = swapChainImages[i];
+        createInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        createInfo.format = swapChainImageFormat;
+        createInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        createInfo.subresourceRange.baseMipLevel = <span class="num">0</span>;
+        createInfo.subresourceRange.levelCount = <span class="num">1</span>;
+        createInfo.subresourceRange.baseArrayLayer = <span class="num">0</span>;
+        createInfo.subresourceRange.layerCount = <span class="num">1</span>;
+
+        <span class="kw">if</span> (vkCreateImageView(device, &amp;createInfo, <span class="kw">nullptr</span>, &amp;swapChainImageViews[i]) != VK_SUCCESS) {
+            <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation d'une image view"</span>);
+        }
+    }
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s10">
+<h1>10. Le Render Pass</h1>
+
+<p>Un <code>VkRenderPass</code> décrit la structure du rendu : combien
+d'« attachments » (cibles de rendu : couleur, profondeur...) sont utilisés,
+leur format, ce qu'il faut faire de leur contenu avant/après le rendu (charger,
+effacer, conserver, ignorer), et l'organisation en sous-passes. Pour un simple
+triangle, un seul attachment couleur suffit.</p>
+
+<pre>VkRenderPass renderPass;
+
+<span class="kw">void</span> <span class="fn">createRenderPass</span>() {
+    VkAttachmentDescription colorAttachment{};
+    colorAttachment.format = swapChainImageFormat;
+    colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    colorAttachment.loadOp  = VK_ATTACHMENT_LOAD_OP_CLEAR;   <span class="cm">// effacer avant de dessiner</span>
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;  <span class="cm">// conserver pour la presentation</span>
+    colorAttachment.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    colorAttachment.finalLayout   = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+
+    VkAttachmentReference colorAttachmentRef{};
+    colorAttachmentRef.attachment = <span class="num">0</span>;
+    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+    VkSubpassDescription subpass{};
+    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpass.colorAttachmentCount = <span class="num">1</span>;
+    subpass.pColorAttachments = &amp;colorAttachmentRef;
+
+    <span class="cm">// La sous-passe doit attendre que l'image soit disponible avant d'y ecrire</span>
+    VkSubpassDependency dependency{};
+    dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+    dependency.dstSubpass = <span class="num">0</span>;
+    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    dependency.srcAccessMask = <span class="num">0</span>;
+    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+    VkRenderPassCreateInfo renderPassInfo{};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    renderPassInfo.attachmentCount = <span class="num">1</span>;
+    renderPassInfo.pAttachments = &amp;colorAttachment;
+    renderPassInfo.subpassCount = <span class="num">1</span>;
+    renderPassInfo.pSubpasses = &amp;subpass;
+    renderPassInfo.dependencyCount = <span class="num">1</span>;
+    renderPassInfo.pDependencies = &amp;dependency;
+
+    <span class="kw">if</span> (vkCreateRenderPass(device, &amp;renderPassInfo, <span class="kw">nullptr</span>, &amp;renderPass) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation du render pass"</span>);
+    }
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s11">
+<h1>11. Les Shaders GLSL et SPIR-V</h1>
+
+<p>Vulkan n'accepte pas directement du GLSL : les shaders doivent être compilés en
+bytecode <b>SPIR-V</b>. On écrit le GLSL comme d'habitude, puis on le compile avec
+<code>glslc</code> (fourni par le SDK).</p>
+
+<h2>11.1 Vertex shader — <code>shaders/shader.vert</code></h2>
+<p>Pour un premier triangle, il n'est même pas nécessaire d'envoyer un vertex buffer :
+on peut coder les positions et couleurs directement dans le shader en utilisant
+l'index <code>gl_VertexIndex</code>, une astuce classique pour un exemple minimal.</p>
+
+<pre><span class="cp">#version 450</span>
+
+<span class="kw">layout</span>(location = <span class="num">0</span>) <span class="kw">out</span> <span class="tp">vec3</span> fragColor;
+
+<span class="kw">vec2</span> positions[<span class="num">3</span>] = <span class="tp">vec2</span>[](
+    <span class="tp">vec2</span>( <span class="num">0.0</span>, <span class="num">-0.5</span>),
+    <span class="tp">vec2</span>( <span class="num">0.5</span>,  <span class="num">0.5</span>),
+    <span class="tp">vec2</span>(<span class="num">-0.5</span>,  <span class="num">0.5</span>)
+);
+
+<span class="kw">vec3</span> colors[<span class="num">3</span>] = <span class="tp">vec3</span>[](
+    <span class="tp">vec3</span>(<span class="num">1.0</span>, <span class="num">0.0</span>, <span class="num">0.0</span>),
+    <span class="tp">vec3</span>(<span class="num">0.0</span>, <span class="num">1.0</span>, <span class="num">0.0</span>),
+    <span class="tp">vec3</span>(<span class="num">0.0</span>, <span class="num">0.0</span>, <span class="num">1.0</span>)
+);
+
+<span class="kw">void</span> <span class="fn">main</span>() {
+    gl_Position = <span class="tp">vec4</span>(positions[gl_VertexIndex], <span class="num">0.0</span>, <span class="num">1.0</span>);
+    fragColor = colors[gl_VertexIndex];
+}</pre>
+
+<h2>11.2 Fragment shader — <code>shaders/shader.frag</code></h2>
+<pre><span class="cp">#version 450</span>
+
+<span class="kw">layout</span>(location = <span class="num">0</span>) <span class="kw">in</span> <span class="tp">vec3</span> fragColor;
+<span class="kw">layout</span>(location = <span class="num">0</span>) <span class="kw">out</span> <span class="tp">vec4</span> outColor;
+
+<span class="kw">void</span> <span class="fn">main</span>() {
+    outColor = <span class="tp">vec4</span>(fragColor, <span class="num">1.0</span>);
+}</pre>
+
+<h2>11.3 Compilation vers SPIR-V</h2>
+<pre>glslc shaders/shader.vert -o shaders/vert.spv
+glslc shaders/shader.frag -o shaders/frag.spv</pre>
+
+<p>Pensez à automatiser cette étape dans votre CMakeLists.txt ou votre script de build
+pour que les <code>.spv</code> soient régénérés à chaque modification des sources GLSL.
+Le chargement du bytecode en C++ se fait simplement :</p>
+
+<pre><span class="tp">std::vector&lt;char&gt;</span> <span class="fn">readFile</span>(<span class="kw">const</span> <span class="tp">std::string</span>&amp; filename) {
+    <span class="tp">std::ifstream</span> file(filename, <span class="tp">std::ios::ate</span> | <span class="tp">std::ios::binary</span>);
+    <span class="kw">if</span> (!file.is_open()) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"impossible d'ouvrir le fichier : "</span> + filename);
+    }
+    <span class="tp">size_t</span> fileSize = (<span class="tp">size_t</span>) file.tellg();
+    <span class="tp">std::vector&lt;char&gt;</span> buffer(fileSize);
+    file.seekg(<span class="num">0</span>);
+    file.read(buffer.data(), fileSize);
+    file.close();
+    <span class="kw">return</span> buffer;
+}
+
+VkShaderModule <span class="fn">createShaderModule</span>(<span class="kw">const</span> <span class="tp">std::vector&lt;char&gt;</span>&amp; code) {
+    VkShaderModuleCreateInfo createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    createInfo.codeSize = code.size();
+    createInfo.pCode = <span class="kw">reinterpret_cast</span>&lt;<span class="kw">const</span> <span class="tp">uint32_t</span>*&gt;(code.data());
+
+    VkShaderModule shaderModule;
+    <span class="kw">if</span> (vkCreateShaderModule(device, &amp;createInfo, <span class="kw">nullptr</span>, &amp;shaderModule) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation d'un shader module"</span>);
+    }
+    <span class="kw">return</span> shaderModule;
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s12">
+<h1>12. Le Graphics Pipeline</h1>
+
+<p>Le pipeline graphique regroupe <b>tous</b> les états fixes et programmables
+utilisés pour dessiner : shaders, format des sommets, topologie des primitives,
+viewport, rasterisation, multisampling, blending... Contrairement à OpenGL, la
+quasi-totalité de cet état est figée à la création du pipeline (immuable), ce
+qui permet au driver de l'optimiser une fois pour toutes.</p>
+
+<div class="pipeline-diagram">Input Assembly → Vertex Shader → Rasterization → Fragment Shader → Color Blending
+      (topologie)      (shader.vert)      (viewport,        (shader.frag)     (attachment
+                                            scissor,                            couleur)
+                                            culling)</div>
+
+<pre>VkPipelineLayout pipelineLayout;
+VkPipeline graphicsPipeline;
+
+<span class="kw">void</span> <span class="fn">createGraphicsPipeline</span>() {
+    <span class="kw">auto</span> vertShaderCode = readFile(<span class="str">"shaders/vert.spv"</span>);
+    <span class="kw">auto</span> fragShaderCode = readFile(<span class="str">"shaders/frag.spv"</span>);
+
+    VkShaderModule vertShaderModule = createShaderModule(vertShaderCode);
+    VkShaderModule fragShaderModule = createShaderModule(fragShaderCode);
+
+    VkPipelineShaderStageCreateInfo vertStageInfo{};
+    vertStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    vertStageInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
+    vertStageInfo.module = vertShaderModule;
+    vertStageInfo.pName = <span class="str">"main"</span>;
+
+    VkPipelineShaderStageCreateInfo fragStageInfo{};
+    fragStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    fragStageInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+    fragStageInfo.module = fragShaderModule;
+    fragStageInfo.pName = <span class="str">"main"</span>;
+
+    VkPipelineShaderStageCreateInfo shaderStages[] = { vertStageInfo, fragStageInfo };
+
+    <span class="cm">// Aucun vertex buffer : les positions sont codees en dur dans le vertex shader</span>
+    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
+    vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    vertexInputInfo.vertexBindingDescriptionCount = <span class="num">0</span>;
+    vertexInputInfo.vertexAttributeDescriptionCount = <span class="num">0</span>;
+
+    VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
+    inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+    inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    inputAssembly.primitiveRestartEnable = VK_FALSE;
+
+    <span class="cm">// Viewport et scissor sont declares "dynamiques" pour supporter le redimensionnement</span>
+    <span class="tp">std::vector&lt;VkDynamicState&gt;</span> dynamicStates = {
+        VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR
+    };
+    VkPipelineDynamicStateCreateInfo dynamicState{};
+    dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    dynamicState.dynamicStateCount = <span class="kw">static_cast</span>&lt;<span class="tp">uint32_t</span>&gt;(dynamicStates.size());
+    dynamicState.pDynamicStates = dynamicStates.data();
+
+    VkPipelineViewportStateCreateInfo viewportState{};
+    viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    viewportState.viewportCount = <span class="num">1</span>;
+    viewportState.scissorCount = <span class="num">1</span>;
+
+    VkPipelineRasterizationStateCreateInfo rasterizer{};
+    rasterizer.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+    rasterizer.depthClampEnable = VK_FALSE;
+    rasterizer.rasterizerDiscardEnable = VK_FALSE;
+    rasterizer.polygonMode = VK_POLYGON_MODE_FILL;
+    rasterizer.lineWidth = <span class="num">1.0f</span>;
+    rasterizer.cullMode = VK_CULL_MODE_BACK_BIT;
+    rasterizer.frontFace = VK_FRONT_FACE_CLOCKWISE;
+    rasterizer.depthBiasEnable = VK_FALSE;
+
+    VkPipelineMultisampleStateCreateInfo multisampling{};
+    multisampling.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+    multisampling.sampleShadingEnable = VK_FALSE;
+    multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+
+    VkPipelineColorBlendAttachmentState colorBlendAttachment{};
+    colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+                                           VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    colorBlendAttachment.blendEnable = VK_FALSE;
+
+    VkPipelineColorBlendStateCreateInfo colorBlending{};
+    colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    colorBlending.logicOpEnable = VK_FALSE;
+    colorBlending.attachmentCount = <span class="num">1</span>;
+    colorBlending.pAttachments = &amp;colorBlendAttachment;
+
+    VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
+    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pipelineLayoutInfo.setLayoutCount = <span class="num">0</span>;
+    pipelineLayoutInfo.pushConstantRangeCount = <span class="num">0</span>;
+
+    <span class="kw">if</span> (vkCreatePipelineLayout(device, &amp;pipelineLayoutInfo, <span class="kw">nullptr</span>, &amp;pipelineLayout) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation du pipeline layout"</span>);
+    }
+
+    VkGraphicsPipelineCreateInfo pipelineInfo{};
+    pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+    pipelineInfo.stageCount = <span class="num">2</span>;
+    pipelineInfo.pStages = shaderStages;
+    pipelineInfo.pVertexInputState = &amp;vertexInputInfo;
+    pipelineInfo.pInputAssemblyState = &amp;inputAssembly;
+    pipelineInfo.pViewportState = &amp;viewportState;
+    pipelineInfo.pRasterizationState = &amp;rasterizer;
+    pipelineInfo.pMultisampleState = &amp;multisampling;
+    pipelineInfo.pColorBlendState = &amp;colorBlending;
+    pipelineInfo.pDynamicState = &amp;dynamicState;
+    pipelineInfo.layout = pipelineLayout;
+    pipelineInfo.renderPass = renderPass;
+    pipelineInfo.subpass = <span class="num">0</span>;
+
+    <span class="kw">if</span> (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, <span class="num">1</span>, &amp;pipelineInfo, <span class="kw">nullptr</span>, &amp;graphicsPipeline) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation du graphics pipeline"</span>);
+    }
+
+    vkDestroyShaderModule(device, fragShaderModule, <span class="kw">nullptr</span>);
+    vkDestroyShaderModule(device, vertShaderModule, <span class="kw">nullptr</span>);
+}</pre>
+
+<div class="note">
+Le viewport et le scissor sont marqués <b>dynamiques</b> : leurs valeurs réelles
+seront fixées à chaque enregistrement de command buffer via
+<code>vkCmdSetViewport</code>/<code>vkCmdSetScissor</code>, ce qui évite de
+reconstruire tout le pipeline à chaque redimensionnement de fenêtre.
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s13">
+<h1>13. Les Framebuffers</h1>
+
+<p>Un <code>VkFramebuffer</code> relie concrètement les image views aux
+attachments décrits par le render pass. On en crée un par image de la swap chain :</p>
+
+<pre><span class="tp">std::vector&lt;VkFramebuffer&gt;</span> swapChainFramebuffers;
+
+<span class="kw">void</span> <span class="fn">createFramebuffers</span>() {
+    swapChainFramebuffers.resize(swapChainImageViews.size());
+
+    <span class="kw">for</span> (<span class="tp">size_t</span> i = <span class="num">0</span>; i &lt; swapChainImageViews.size(); i++) {
+        VkImageView attachments[] = { swapChainImageViews[i] };
+
+        VkFramebufferCreateInfo framebufferInfo{};
+        framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebufferInfo.renderPass = renderPass;
+        framebufferInfo.attachmentCount = <span class="num">1</span>;
+        framebufferInfo.pAttachments = attachments;
+        framebufferInfo.width = swapChainExtent.width;
+        framebufferInfo.height = swapChainExtent.height;
+        framebufferInfo.layers = <span class="num">1</span>;
+
+        <span class="kw">if</span> (vkCreateFramebuffer(device, &amp;framebufferInfo, <span class="kw">nullptr</span>, &amp;swapChainFramebuffers[i]) != VK_SUCCESS) {
+            <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation d'un framebuffer"</span>);
+        }
+    }
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s14">
+<h1>14. Command Pool et Command Buffers</h1>
+
+<p>Vulkan n'exécute jamais de commandes immédiatement : on les enregistre dans un
+<code>VkCommandBuffer</code> alloué depuis un <code>VkCommandPool</code>, puis on
+soumet ce buffer à une file pour exécution.</p>
+
+<pre>VkCommandPool commandPool;
+VkCommandBuffer commandBuffer;
+
+<span class="kw">void</span> <span class="fn">createCommandPool</span>() {
+    QueueFamilyIndices queueFamilyIndices = findQueueFamilies(physicalDevice);
+
+    VkCommandPoolCreateInfo poolInfo{};
+    poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+    poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsFamily.value();
+
+    <span class="kw">if</span> (vkCreateCommandPool(device, &amp;poolInfo, <span class="kw">nullptr</span>, &amp;commandPool) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation du command pool"</span>);
+    }
+}
+
+<span class="kw">void</span> <span class="fn">createCommandBuffer</span>() {
+    VkCommandBufferAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    allocInfo.commandPool = commandPool;
+    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    allocInfo.commandBufferCount = <span class="num">1</span>;
+
+    <span class="kw">if</span> (vkAllocateCommandBuffers(device, &amp;allocInfo, &amp;commandBuffer) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de l'allocation du command buffer"</span>);
+    }
+}</pre>
+
+<p>L'enregistrement des commandes de dessin proprement dit se fait dans une
+fonction appelée à chaque frame :</p>
+
+<pre><span class="kw">void</span> <span class="fn">recordCommandBuffer</span>(VkCommandBuffer cmdBuf, <span class="tp">uint32_t</span> imageIndex) {
+    VkCommandBufferBeginInfo beginInfo{};
+    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+
+    <span class="kw">if</span> (vkBeginCommandBuffer(cmdBuf, &amp;beginInfo) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec du debut d'enregistrement du command buffer"</span>);
+    }
+
+    VkRenderPassBeginInfo renderPassInfo{};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    renderPassInfo.renderPass = renderPass;
+    renderPassInfo.framebuffer = swapChainFramebuffers[imageIndex];
+    renderPassInfo.renderArea.offset = {<span class="num">0</span>, <span class="num">0</span>};
+    renderPassInfo.renderArea.extent = swapChainExtent;
+
+    VkClearValue clearColor = {{{ <span class="num">0.01f</span>, <span class="num">0.01f</span>, <span class="num">0.02f</span>, <span class="num">1.0f</span> }}};
+    renderPassInfo.clearValueCount = <span class="num">1</span>;
+    renderPassInfo.pClearValues = &amp;clearColor;
+
+    vkCmdBeginRenderPass(cmdBuf, &amp;renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+
+        vkCmdBindPipeline(cmdBuf, VK_PIPELINE_BIND_POINT_GRAPHICS, graphicsPipeline);
+
+        VkViewport viewport{};
+        viewport.x = <span class="num">0.0f</span>; viewport.y = <span class="num">0.0f</span>;
+        viewport.width  = (<span class="tp">float</span>) swapChainExtent.width;
+        viewport.height = (<span class="tp">float</span>) swapChainExtent.height;
+        viewport.minDepth = <span class="num">0.0f</span>; viewport.maxDepth = <span class="num">1.0f</span>;
+        vkCmdSetViewport(cmdBuf, <span class="num">0</span>, <span class="num">1</span>, &amp;viewport);
+
+        VkRect2D scissor{};
+        scissor.offset = {<span class="num">0</span>, <span class="num">0</span>};
+        scissor.extent = swapChainExtent;
+        vkCmdSetScissor(cmdBuf, <span class="num">0</span>, <span class="num">1</span>, &amp;scissor);
+
+        vkCmdDraw(cmdBuf, <span class="num">3</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>); <span class="cm">// 3 sommets, 1 instance</span>
+
+    vkCmdEndRenderPass(cmdBuf);
+
+    <span class="kw">if</span> (vkEndCommandBuffer(cmdBuf) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de fin d'enregistrement du command buffer"</span>);
+    }
+}</pre>
+
+<div class="note">
+C'est l'appel <code>vkCmdDraw(cmdBuf, 3, 1, 0, 0)</code> qui déclenche réellement
+le dessin des 3 sommets définis en dur dans le vertex shader (section 11.1).
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s15">
+<h1>15. Synchronisation : sémaphores et fences</h1>
+
+<p>Le GPU exécute les commandes de façon asynchrone par rapport au CPU, et la
+présentation à l'écran est elle-même asynchrone par rapport au rendu. Il faut donc
+synchroniser trois évènements par frame :</p>
+
+<table>
+<tr><th>Objet</th><th>Type</th><th>Rôle</th></tr>
+<tr><td><code>imageAvailableSemaphore</code></td><td>Sémaphore (GPU↔GPU)</td><td>Signalé quand la swap chain a mis à disposition une image à dessiner</td></tr>
+<tr><td><code>renderFinishedSemaphore</code></td><td>Sémaphore (GPU↔GPU)</td><td>Signalé quand le rendu est terminé, autorise la présentation</td></tr>
+<tr><td><code>inFlightFence</code></td><td>Fence (GPU→CPU)</td><td>Empêche le CPU d'enregistrer une nouvelle frame avant que le GPU ait fini la précédente</td></tr>
+</table>
+
+<pre>VkSemaphore imageAvailableSemaphore;
+VkSemaphore renderFinishedSemaphore;
+VkFence inFlightFence;
+
+<span class="kw">void</span> <span class="fn">createSyncObjects</span>() {
+    VkSemaphoreCreateInfo semaphoreInfo{};
+    semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
+    VkFenceCreateInfo fenceInfo{};
+    fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT; <span class="cm">// signalee des le depart pour la 1ere frame</span>
+
+    <span class="kw">if</span> (vkCreateSemaphore(device, &amp;semaphoreInfo, <span class="kw">nullptr</span>, &amp;imageAvailableSemaphore) != VK_SUCCESS ||
+        vkCreateSemaphore(device, &amp;semaphoreInfo, <span class="kw">nullptr</span>, &amp;renderFinishedSemaphore) != VK_SUCCESS ||
+        vkCreateFence(device, &amp;fenceInfo, <span class="kw">nullptr</span>, &amp;inFlightFence) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la creation des objets de synchronisation"</span>);
+    }
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s16">
+<h1>16. La boucle de rendu</h1>
+
+<p>Chaque itération de la boucle principale (fonction <code>drawFrame</code>)
+suit toujours la même séquence en cinq étapes :</p>
+
+<div class="step">1. Attendre la frame précédente → 2. Acquérir une image de la swap chain → 3. Enregistrer le command buffer → 4. Soumettre à la file graphique → 5. Présenter l'image</div>
+
+<pre><span class="kw">void</span> <span class="fn">drawFrame</span>() {
+    vkWaitForFences(device, <span class="num">1</span>, &amp;inFlightFence, VK_TRUE, UINT64_MAX);
+    vkResetFences(device, <span class="num">1</span>, &amp;inFlightFence);
+
+    <span class="tp">uint32_t</span> imageIndex;
+    vkAcquireNextImageKHR(device, swapChain, UINT64_MAX,
+                           imageAvailableSemaphore, VK_NULL_HANDLE, &amp;imageIndex);
+
+    vkResetCommandBuffer(commandBuffer, <span class="num">0</span>);
+    recordCommandBuffer(commandBuffer, imageIndex);
+
+    VkSubmitInfo submitInfo{};
+    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+
+    VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
+    VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+    submitInfo.waitSemaphoreCount = <span class="num">1</span>;
+    submitInfo.pWaitSemaphores = waitSemaphores;
+    submitInfo.pWaitDstStageMask = waitStages;
+    submitInfo.commandBufferCount = <span class="num">1</span>;
+    submitInfo.pCommandBuffers = &amp;commandBuffer;
+
+    VkSemaphore signalSemaphores[] = { renderFinishedSemaphore };
+    submitInfo.signalSemaphoreCount = <span class="num">1</span>;
+    submitInfo.pSignalSemaphores = signalSemaphores;
+
+    <span class="kw">if</span> (vkQueueSubmit(graphicsQueue, <span class="num">1</span>, &amp;submitInfo, inFlightFence) != VK_SUCCESS) {
+        <span class="kw">throw</span> <span class="tp">std::runtime_error</span>(<span class="str">"echec de la soumission du command buffer"</span>);
+    }
+
+    VkPresentInfoKHR presentInfo{};
+    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+    presentInfo.waitSemaphoreCount = <span class="num">1</span>;
+    presentInfo.pWaitSemaphores = signalSemaphores;
+
+    VkSwapchainKHR swapChains[] = { swapChain };
+    presentInfo.swapchainCount = <span class="num">1</span>;
+    presentInfo.pSwapchains = swapChains;
+    presentInfo.pImageIndices = &amp;imageIndex;
+
+    vkQueuePresentKHR(presentQueue, &amp;presentInfo);
+}
+
+<span class="kw">void</span> <span class="fn">mainLoop</span>() {
+    <span class="kw">while</span> (!glfwWindowShouldClose(window)) {
+        glfwPollEvents();
+        drawFrame();
+    }
+    vkDeviceWaitIdle(device); <span class="cm">// attendre que le GPU finisse avant de nettoyer</span>
+}</pre>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s17">
+<h1>17. Gestion du redimensionnement</h1>
+
+<p>Quand la fenêtre change de taille, la swap chain devient invalide : les fonctions
+<code>vkAcquireNextImageKHR</code> et <code>vkQueuePresentKHR</code> renvoient alors
+<code>VK_ERROR_OUT_OF_DATE_KHR</code> ou <code>VK_SUBOPTIMAL_KHR</code>. Il faut alors
+recréer la swap chain, les image views et les framebuffers, sans tout redétruire :</p>
+
+<pre><span class="tp">bool</span> framebufferResized = <span class="kw">false</span>;
+
+<span class="kw">static</span> <span class="kw">void</span> <span class="fn">framebufferResizeCallback</span>(GLFWwindow* win, <span class="tp">int</span> w, <span class="tp">int</span> h) {
+    <span class="kw">auto</span> app = <span class="kw">reinterpret_cast</span>&lt;Application*&gt;(glfwGetWindowUserPointer(win));
+    app-&gt;framebufferResized = <span class="kw">true</span>;
+}
+
+<span class="kw">void</span> <span class="fn">recreateSwapChain</span>() {
+    <span class="tp">int</span> width = <span class="num">0</span>, height = <span class="num">0</span>;
+    glfwGetFramebufferSize(window, &amp;width, &amp;height);
+    <span class="kw">while</span> (width == <span class="num">0</span> || height == <span class="num">0</span>) { <span class="cm">// fenetre minimisee</span>
+        glfwGetFramebufferSize(window, &amp;width, &amp;height);
+        glfwWaitEvents();
+    }
+
+    vkDeviceWaitIdle(device);
+
+    cleanupSwapChain();
+    createSwapChain();
+    createImageViews();
+    createFramebuffers();
+}</pre>
+
+<p>Dans <code>drawFrame</code>, on teste le code retour et on appelle
+<code>recreateSwapChain()</code> le cas échéant, y compris quand
+<code>framebufferResized</code> vient d'être positionné à <code>true</code>
+par le callback.</p>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s18">
+<h1>18. Nettoyage des ressources</h1>
+
+<p>Vulkan ne fait <b>aucune</b> gestion automatique de la mémoire : chaque objet
+créé avec un <code>vkCreate*</code> doit être détruit explicitement avec le
+<code>vkDestroy*</code> correspondant, dans l'ordre <b>inverse</b> de sa création.</p>
+
+<pre><span class="kw">void</span> <span class="fn">cleanup</span>() {
+    cleanupSwapChain();
+
+    vkDestroyPipeline(device, graphicsPipeline, <span class="kw">nullptr</span>);
+    vkDestroyPipelineLayout(device, pipelineLayout, <span class="kw">nullptr</span>);
+    vkDestroyRenderPass(device, renderPass, <span class="kw">nullptr</span>);
+
+    vkDestroySemaphore(device, renderFinishedSemaphore, <span class="kw">nullptr</span>);
+    vkDestroySemaphore(device, imageAvailableSemaphore, <span class="kw">nullptr</span>);
+    vkDestroyFence(device, inFlightFence, <span class="kw">nullptr</span>);
+
+    vkDestroyCommandPool(device, commandPool, <span class="kw">nullptr</span>);
+
+    vkDestroyDevice(device, <span class="kw">nullptr</span>);
+
+    <span class="kw">if</span> (enableValidationLayers) {
+        <span class="cm">// destroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);</span>
+    }
+
+    vkDestroySurfaceKHR(instance, surface, <span class="kw">nullptr</span>);
+    vkDestroyInstance(instance, <span class="kw">nullptr</span>);
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+
+<span class="kw">void</span> <span class="fn">cleanupSwapChain</span>() {
+    <span class="kw">for</span> (<span class="kw">auto</span> fb : swapChainFramebuffers) vkDestroyFramebuffer(device, fb, <span class="kw">nullptr</span>);
+    <span class="kw">for</span> (<span class="kw">auto</span> iv : swapChainImageViews) vkDestroyImageView(device, iv, <span class="kw">nullptr</span>);
+    vkDestroySwapchainKHR(device, swapChain, <span class="kw">nullptr</span>);
+}</pre>
+
+<div class="warn">
+Utilisez toujours les <b>validation layers</b> pendant le développement : elles
+signalent immédiatement les fuites de ressources (objet jamais détruit) au moment
+où <code>vkDestroyInstance</code> est appelé.
+</div>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s19">
+<h1>19. Code complet assemblé</h1>
+
+<p>Voici l'ordre final des appels dans <code>initVulkan()</code>, qui rassemble
+toutes les étapes précédentes :</p>
+
+<pre><span class="kw">void</span> <span class="fn">initVulkan</span>() {
+    createInstance();
+    setupDebugMessenger();      <span class="cm">// si validation layers activees</span>
+    createSurface();
+    pickPhysicalDevice();
+    createLogicalDevice();
+    createSwapChain();
+    createImageViews();
+    createRenderPass();
+    createGraphicsPipeline();
+    createFramebuffers();
+    createCommandPool();
+    createCommandBuffer();
+    createSyncObjects();
+}</pre>
+
+<p>Et le point d'entrée du programme :</p>
+
+<pre><span class="tp">int</span> <span class="fn">main</span>() {
+    Application app;
+    <span class="kw">try</span> {
+        app.run();
+    } <span class="kw">catch</span> (<span class="kw">const</span> <span class="tp">std::exception</span>&amp; e) {
+        <span class="tp">std::cerr</span> &lt;&lt; e.what() &lt;&lt; <span class="tp">std::endl</span>;
+        <span class="kw">return</span> EXIT_FAILURE;
+    }
+    <span class="kw">return</span> EXIT_SUCCESS;
+}</pre>
+
+<p>À la compilation et l'exécution, une fenêtre de 800×600 pixels doit s'ouvrir
+avec un triangle affichant un dégradé rouge/vert/bleu sur fond presque noir,
+interpolé automatiquement entre les trois sommets par le fragment shader.</p>
+
+</section>
+
+<!-- ======================================================= -->
+<section id="s20">
+<h1>20. Dépannage (erreurs fréquentes)</h1>
+
+<table>
+<tr><th>Symptôme</th><th>Cause probable</th></tr>
+<tr><td>Écran noir, aucun triangle</td><td>Le <code>vkCmdDraw</code> n'est pas exécuté (vérifier le render pass) ou culling inversé (<code>frontFace</code>)</td></tr>
+<tr><td><code>VK_ERROR_LAYER_NOT_PRESENT</code></td><td>Le SDK Vulkan (avec les validation layers) n'est pas installé/trouvé</td></tr>
+<tr><td><code>VK_ERROR_OUT_OF_DATE_KHR</code> au lancement</td><td>Normal après un redimensionnement : appeler <code>recreateSwapChain()</code></td></tr>
+<tr><td>Plantage sur <code>vkQueuePresentKHR</code></td><td>La file de présentation utilisée diffère de celle attendue par la swap chain (vérifier <code>presentFamily</code>)</td></tr>
+<tr><td>Erreur de validation « object still in use »</td><td>Ordre de destruction incorrect dans <code>cleanup()</code>, ou <code>vkDeviceWaitIdle</code> manquant avant de détruire</td></tr>
+<tr><td>Shaders non trouvés au runtime</td><td>Le chemin relatif de <code>readFile</code> dépend du répertoire de travail : copier le dossier <code>shaders/</code> à côté de l'exécutable</td></tr>
+<tr><td>Triangle déformé si la fenêtre n'est pas carrée</td><td>Normal : aucune matrice de projection n'est appliquée dans cet exemple minimal</td></tr>
+</table>
+
+<h2>Pour aller plus loin</h2>
+<ul>
+  <li>Remplacer les positions codées en dur par un vrai <b>vertex buffer</b> (<code>VkBuffer</code> + <code>VkDeviceMemory</code>)</li>
+  <li>Ajouter un <b>index buffer</b> pour dessiner des maillages plus complexes</li>
+  <li>Introduire des <b>uniform buffers</b> et des matrices MVP (via GLM) pour animer la caméra</li>
+  <li>Ajouter un <b>depth buffer</b> pour la 3D</li>
+  <li>Passer au <b>multiple frames in flight</b> (plusieurs jeux de sémaphores/fences) pour de meilleures performances</li>
+  <li>Charger des textures via des <code>VkImage</code> avec transitions de layout</li>
+</ul>
+
+<div class="note center small">— Fin du tutoriel —</div>
+
+</section>
+
+</body>
+</html>
