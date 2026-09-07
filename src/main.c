@@ -1,21 +1,12 @@
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
+#include "vulkan_app.h"
 
-#include <stdio.h>
-#include "colors.h"
-
-int main()
+int	main(void)
 {
-    glfwInit();
+	t_app	app;
 
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow* window = glfwCreateWindow(800, 600, "Vulkan window", NULL, NULL);
-
-    while(!glfwWindowShouldClose(window))
-	{
-        glfwPollEvents();
-    }
-    glfwDestroyWindow(window);
-    glfwTerminate();
-    return 0;
+	init_window(&app);
+	init_vulkan(&app);
+	main_loop(&app);
+	cleanup(&app);
+	return (0);
 }

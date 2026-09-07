@@ -1,47 +1,71 @@
-NAME = scop
+NAME		= scop
 
-CC = cc
-CFLAGS = -Wall -Wextra -Werror
-RM = rm -rf
+CC			= cc
+CFLAGS		= -Wall -Wextra -Werror -Iinc
+LDFLAGS		= -lglfw -lvulkan -lm
 
-# Répertoires
-SRC_DIR = src
-OBJ_DIR = obj
-INC_DIR = includes
+DEBUG_FLAGS		= -g3
+RELEASE_FLAGS	= -O2 -DNDEBUG
 
-LIBS = -lvulkan -lglfw
-INCLUDES = -I$(INC_DIR)
+MODE_FILE	= .mode
 
-SRCS =  $(SRC_DIR)/main.c 
+SRC		=	src/utils.c \
+			src/window.c \
+			src/debug.c \
+			src/instance.c \
+			src/surface.c \
+			src/queue_family.c \
+			src/physical_device.c \
+			src/logical_device.c \
+			src/swapchain.c \
+			src/image_views.c \
+			src/render_pass.c \
+			src/pipeline_stages.c \
+			src/pipeline_build.c \
+			src/pipeline_finish.c \
+			src/framebuffers.c \
+			src/commands.c \
+			src/sync_objects.c \
+			src/init_vulkan.c \
+			src/draw_frame.c \
+			src/main_loop.c \
+			src/cleanup.c \
+			src/main.c
 
-OBJS = $(SRCS:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
+OBJ		= $(SRC:.c=.o)
 
-RED     := \033[31m
-YELLOW  := \033[33m
-GREEN   := \033[32m
-BLUE    := \033[34m
-RESET   := \033[0m
+all: debug
 
-all: $(NAME)
+debug: CFLAGS += $(DEBUG_FLAGS)
+debug: check_mode_debug $(NAME)
 
-$(NAME): $(OBJS)
-	@echo "$(BLUE)Linking $(NAME)...$(RESET)"
-	@$(CC) $(OBJS) -o $(NAME) $(LIBS)
-	@echo "$(GREEN)$(NAME) created!$(RESET)"
+release: CFLAGS += $(RELEASE_FLAGS)
+release: check_mode_release $(NAME)
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
-	@mkdir -p $(dir $@)
-	@echo "$(GREEN)Compiling $<$(RESET)"
-	@$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+$(NAME): $(OBJ)
+	$(CC) $(CFLAGS) $(OBJ) -o $(NAME) $(LDFLAGS)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+check_mode_debug:
+	@if [ "$$(cat $(MODE_FILE) 2>/dev/null)" != "debug" ]; then \
+		$(MAKE) fclean; \
+		echo "debug" > $(MODE_FILE); \
+	fi
+
+check_mode_release:
+	@if [ "$$(cat $(MODE_FILE) 2>/dev/null)" != "release" ]; then \
+		$(MAKE) fclean; \
+		echo "release" > $(MODE_FILE); \
+	fi
 
 clean:
-	@echo "$(BLUE)Cleaning objects...$(RESET)"
-	@$(RM) $(OBJ_DIR)
+	rm -f $(OBJ)
 
 fclean: clean
-	@echo "$(BLUE)Removing $(NAME)...$(RESET)"
-	@$(RM) $(NAME)
+	rm -f $(NAME) $(MODE_FILE)
 
 re: fclean all
 
-.PHONY: all clean fclean re
+.PHONY: all debug release clean fclean re check_mode_debug check_mode_release
